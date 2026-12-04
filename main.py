@@ -149,7 +149,7 @@ def plot_durations(show_result=False):
         plt.clf()
         plt.title("Training...")
     plt.xlabel("Episode")
-    plt.ylabel("Duration")
+    plt.ylabel("Cleared lines")
     plt.plot(durations_t.numpy())
     # Take 100 episode averages and plot them too
     if len(durations_t) >= 100:
@@ -212,7 +212,7 @@ def optimize_model():
 
 
 if torch.cuda.is_available() or torch.backends.mps.is_available():
-    num_episodes = 2000
+    num_episodes = 10000
 else:
     num_episodes = 50
 
