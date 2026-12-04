@@ -1,9 +1,11 @@
 import random
+
 import numpy as np
 
+
 class TetrisEnv:
-    #standardowe klocki (ksztalt)
-    pieces = {
+    # standardowe klocki (ksztalt)
+    pieces = {  # noqa: RUF012
         "I": [[1, 1, 1, 1]],
         "O": [[1, 1], [1, 1]],
         "T": [[0, 1, 0], [1, 1, 1]],
@@ -70,9 +72,11 @@ class TetrisEnv:
                 if cell:
                     bx = offset_x + px
                     by = offset_y + py
-                    if bx < 0 or bx >= self.width or by >= self.height: #czy nie jestesmy poza plansza
+                    if (
+                        bx < 0 or bx >= self.width or by >= self.height
+                    ):  # czy nie jestesmy poza plansza
                         return True
-                    if by >= 0 and board[by][bx]: #czy nie jest zajete pole
+                    if by >= 0 and board[by][bx]:  # czy nie jest zajete pole
                         return True
         return False
 
@@ -90,16 +94,21 @@ class TetrisEnv:
         for _ in range(lines_cleared):
             remaining_rows.insert(0, [0] * self.width)
 
-        return remaining_rows, lines_cleared #zwracamy pozostale pola i ile lini usunelismy
+        return (
+            remaining_rows,
+            lines_cleared,
+        )  # zwracamy pozostale pola i ile lini usunelismy
 
     def get_next_states(self):
         # generujemy wszystkie mozliwe pozycje klocka
         states = {}
-        piece_rotations = self.rotations[self.current_piece_name]
+        piece_rotations = self.rotations[self.current_piece_name]  # ty: ignore[invalid-argument-type]
 
-        for rot_idx, piece in enumerate(piece_rotations): # dla kazdej rotacji
+        for rot_idx, piece in enumerate(piece_rotations):  # dla kazdej rotacji
             piece_width = len(piece[0])
-            for x in range(self.width - piece_width + 1): #sprawdzamy wszystkie mozliwe x
+            for x in range(
+                self.width - piece_width + 1
+            ):  # sprawdzamy wszystkie mozliwe x
                 # klocek koliduje już na samej górze
                 if self.check_collision(self.board, piece, x, 0):
                     continue
@@ -120,7 +129,6 @@ class TetrisEnv:
         heights = [0] * self.width
         holes = 0
 
-       
         for col in range(self.width):
             block_found = False
             for row in range(self.height):
@@ -134,9 +142,7 @@ class TetrisEnv:
                     holes += 1
 
         total_height = sum(heights)
-        bumpiness = sum(
-            abs(heights[i] - heights[i + 1]) for i in range(self.width - 1)
-        )
+        bumpiness = sum(abs(heights[i] - heights[i + 1]) for i in range(self.width - 1))
 
         return np.array(
             [lines_cleared, holes, bumpiness, total_height], dtype=np.float32
@@ -145,26 +151,26 @@ class TetrisEnv:
     def step(self, action):
         # wykonujemy akcje - rotacja plus polozenie x
         rot_idx, x = action
-        piece = self.rotations[self.current_piece_name][rot_idx]
+        piece = self.rotations[self.current_piece_name][rot_idx]  # ty: ignore[invalid-argument-type]
 
         # od razu mamy kolizje (na gorze planszy)
         if self.check_collision(self.board, piece, x, 0):
             self.game_over = True
             return -5.0, True
 
-        #sprawdzamy jak "schodzi" na dół
+        # sprawdzamy jak "schodzi" na dół
         y = 0
         while not self.check_collision(self.board, piece, x, y + 1):
             y += 1
 
-        # ustawiamy klocek juz na prawdziwej 
+        # ustawiamy klocek juz na prawdziwej
         self.board, lines_cleared = self.place_and_clear(piece, x, y)
         self.lines_cleared_total += lines_cleared
         self.pieces_placed += 1
 
         # definicja nagrody
         # +1 za przetrwanie ruchu + kwadratowa premia za zbite linie
-        reward = 1.0 + (lines_cleared ** 2) * self.width
+        reward = 1.0 + (lines_cleared**2) * self.width
         self.score += reward
 
         # losowanie klocka i sprawdzenie czy sie miesci
@@ -176,7 +182,7 @@ class TetrisEnv:
         return reward, self.game_over
 
     def render(self):
-        #podgląd planszy
+        # podgląd planszy
         print("+" + "-" * self.width + "+")
         for row in self.board:
             print("|" + "".join("#" if cell else " " for cell in row) + "|")
@@ -186,7 +192,8 @@ class TetrisEnv:
 
 import time
 
-#szybki test, czy to dziala
+
+# szybki test, czy to dziala
 def test_visual(delay=0.3):
     env = TetrisEnv(seed=42)
     next_states = env.reset()
@@ -203,9 +210,7 @@ def test_visual(delay=0.3):
         print("\033[H\033[J", end="")
         env.render()
         print(f"Wybrana akcja (rotacja, x): {action}")
-        print(
-            f"Cechy [linie, dziury, nierówność, wysokość]: {chosen_features}"
-        )
+        print(f"Cechy [linie, dziury, nierówność, wysokość]: {chosen_features}")
         print(f"Otrzymana nagroda: {reward}")
 
         if not done:
@@ -213,7 +218,6 @@ def test_visual(delay=0.3):
             time.sleep(delay)
 
     print("\nKONIEC GRY (Game Over)!")
-
 
 
 def test_weights(num_games=5):
@@ -239,6 +243,5 @@ def test_weights(num_games=5):
         )
 
 
-
-#test_heuristic_sanity_check() 
-#test_visual_random(delay=0.2)
+# test_heuristic_sanity_check()
+# test_visual_random(delay=0.2)

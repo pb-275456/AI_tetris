@@ -7,11 +7,21 @@ import gymnasium as gym
 import matplotlib.pyplot as plt
 import torch
 import torch.nn.functional as F
+from gymnasium.wrappers import FlattenObservation
 from torch import nn, optim
+
+from gym_tetris_env import TetrisEnv
 
 print(torch.zeros(1).cuda())
 
-env = gym.make("CartPole-v1")
+gym.register(
+    id="gymnasium_env/Tetris-v0",
+    entry_point=TetrisEnv,  # ty: ignore[invalid-argument-type]
+    max_episode_steps=300,  # Prevent infinite episodes
+)
+
+env = gym.make("gymnasium_env/Tetris-v0")
+env = FlattenObservation(env)
 
 # set up matplotlib
 plt.ion()
@@ -92,7 +102,7 @@ LR = 3e-4
 
 
 # Get number of actions from gym action space
-n_actions = 2
+n_actions = 40
 # Get the number of state observations
 state, info = env.reset()
 n_observations = len(state)
@@ -202,7 +212,7 @@ def optimize_model():
 
 
 if torch.cuda.is_available() or torch.backends.mps.is_available():
-    num_episodes = 600
+    num_episodes = 2000
 else:
     num_episodes = 50
 
@@ -212,7 +222,7 @@ for i_episode in range(num_episodes):
     state = torch.tensor(state, dtype=torch.float32, device=device).unsqueeze(0)
     for t in count():
         action = select_action(state)
-        observation, reward, terminated, truncated, _ = env.step(action.item())
+        observation, reward, terminated, truncated, info = env.step(action.item())
         reward = torch.tensor([reward], device=device)
         done = terminated or truncated
 
@@ -243,7 +253,7 @@ for i_episode in range(num_episodes):
         target_net.load_state_dict(target_net_state_dict)
 
         if done:
-            episode_durations.append(t + 1)
+            episode_durations.append(info["score"])
             plot_durations()
             break
 
